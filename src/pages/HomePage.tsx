@@ -29,13 +29,6 @@ function HomePage() {
 
   const selectedShow = shows.find((show) => show.id === selectedId);
 
-  // riparte quando cambia la ricerca nell'indirizzo o il filtro
-  useEffect(() => {
-    document.title = "Watchbasic";
-    setSearchShow(searchParams.get('search') || "");
-    loadShows(searchParams.get('search') || "", filtro);
-  }, [searchParams, filtro])
-
   // carico dal server i titoli che corrispondono al testo (titolo o anno) e al filtro attivo
   async function loadShows(text: string, filtro: Filtro) {
     setLoading(true);
@@ -62,6 +55,14 @@ function HomePage() {
     setShows([...byTitle, ...altri]);
     setLoading(false);
   }
+
+  // riparte quando cambia la ricerca nell'indirizzo o il filtro
+  useEffect(() => {
+    document.title = "Watchbasic";
+    setSearchShow(searchParams.get('search') || "");
+    loadShows(searchParams.get('search') || "", filtro);
+  }, [searchParams, filtro])
+
 
   // scrivo ricerca e filtro nell'indirizzo: la ricerca solo se c'è, il filtro solo se non è "tutti"
   function updateParams(search: string, filtro: Filtro) {

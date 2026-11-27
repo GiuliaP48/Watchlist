@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import type { Show } from "../data/watchlist";
 import { useEffect, useState } from "react";
 import Button from "../components/Button";
