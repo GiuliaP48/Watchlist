@@ -14,7 +14,6 @@ function HomePage() {
 
   const [shows, setShows] = useState<Show[]>([]);
   const [selectedId, setSelectedId] = useState<string>();
-  const [filtro, setFiltro] = useState<Filtro>('tutti');
 
   // loading --> true finché la lista non arriva dal backend
   const [loading, setLoading] = useState(true);
@@ -23,6 +22,8 @@ function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   // searchShow --> quello che scrivo nel campo, parte dall'ultima ricerca inviata
   const [searchShow, setSearchShow] = useState(searchParams.get('search') || "");
+  // filtro --> preso dall'indirizzo (?filtro=...): se non c'è vale "tutti"
+  const filtro = (searchParams.get('filtro') || 'tutti') as Filtro;
 
   const navigate = useNavigate();
 
@@ -62,10 +63,18 @@ function HomePage() {
     setLoading(false);
   }
 
+  // scrivo ricerca e filtro nell'indirizzo: la ricerca solo se c'è, il filtro solo se non è "tutti"
+  function updateParams(search: string, filtro: Filtro) {
+    const params: { search?: string; filtro?: string } = {};
+    if (search) params.search = search;
+    if (filtro !== 'tutti') params.filtro = filtro;
+    setSearchParams(params);
+  }
+
   // premendo Invio metto la ricerca nell'indirizzo (o la tolgo se il campo è vuoto)
   function searchShows(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSearchParams(searchShow.trim() ? { search: searchShow.trim() } : {});
+    updateParams(searchShow.trim(), filtro);
   }
 
   // "Visto": inverto seen del titolo cliccato e lo salvo sul backend
@@ -136,9 +145,9 @@ function HomePage() {
 
         {/* 1. filtri */}
         <div className="flex gap-2 mb-6">
-          <Button variant={filtro === 'tutti' ? 'primary' : 'secondary'} onClick={() => setFiltro('tutti')}>Tutti</Button>
-          <Button variant={filtro === 'film' ? 'primary' : 'secondary'} onClick={() => setFiltro('film')}>Film</Button>
-          <Button variant={filtro === 'serie' ? 'primary' : 'secondary'} onClick={() => setFiltro('serie')}>Serie</Button>
+          <Button variant={filtro === 'tutti' ? 'primary' : 'secondary'} onClick={() => updateParams(searchParams.get('search') || "", 'tutti')}>Tutti</Button>
+          <Button variant={filtro === 'film' ? 'primary' : 'secondary'} onClick={() => updateParams(searchParams.get('search') || "", 'film')}>Film</Button>
+          <Button variant={filtro === 'serie' ? 'primary' : 'secondary'} onClick={() => updateParams(searchParams.get('search') || "", 'serie')}>Serie</Button>
         </div>
 
         {/* 2. lista: mentre carica mostro lo scheletro, se è vuota un messaggio, altrimenti i titoli */}

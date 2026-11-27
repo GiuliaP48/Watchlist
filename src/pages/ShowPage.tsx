@@ -50,7 +50,7 @@ const ShowPage = () => {
             body: JSON.stringify({ ...currentShow, ...data }),
           headers: { 'Content-Type': 'application/json' },
         });
-        navigate('/')
+        navigate(-1)
     }
 
     // "Visto": inverto seen e lo salvo sul backend
@@ -82,7 +82,7 @@ const ShowPage = () => {
         await fetch(`${env.backendUrl}/watchlist/${id}`, {
             method: 'DELETE',
         });
-        navigate('/');
+        navigate(-1)
     }
 
     // per annullare la modifica senza tornare alla home page,
@@ -97,11 +97,10 @@ const ShowPage = () => {
                 {/* riga in alto: a sinistra freccia e titolo, a destra il cestino */}
                 <div className="flex items-center justify-between gap-4 mb-4">
                     <div className="flex items-center gap-3">
-                        <Link to={'/'}>
-                            <Button onlyIcon variant="secondary">
-                                <ArrowLeft />
-                            </Button>
-                        </Link>
+                        {/* navigate(-1) --> torno alla pagina di prima, con la ricerca e il filtro che avevo */}
+                        <Button onlyIcon variant="secondary" onClick={() => navigate(-1)}>
+                            <ArrowLeft />
+                        </Button>
                         {/* se l'ho visto è barrato e grigio, come nella lista */}
                         <h1 className={cn("font-bold text-4xl", currentShow?.seen && "line-through text-gray-400")}>
                             {!currentShow ? "Caricamento..." : currentShow.title}
