@@ -37,12 +37,6 @@
       "title": "Breaking Bad",
       "year": 2008,
       "kind": "serie"
-    },
-    {
-      "title": "Inceptionsss",
-      "year": 2020,
-      "kind": "serie",
-      "id": "KodLNWzMqoo"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"

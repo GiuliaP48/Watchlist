@@ -3,9 +3,10 @@ import ShowRow from "../components/ShowRow";
 import Button from "../components/Button";
 import { type Show } from "../data/watchlist";
 import { env } from "../utils/env";
-import { Link, useNavigate } from "react-router";
-import { Plus } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { Plus, Search } from "lucide-react";
 import { AutoSkeleton } from "auto-skeleton-react";
+import Input from "../components/Input";
 
 type Filtro = 'tutti' | 'film' | 'serie';
 
@@ -18,23 +19,54 @@ function HomePage() {
   // loading --> true finché la lista non arriva dal backend
   const [loading, setLoading] = useState(true);
 
+  // searchParams --> i parametri nell'indirizzo (?search=...), così ricaricando ritrovo la ricerca
+  const [searchParams, setSearchParams] = useSearchParams();
+  // searchShow --> quello che scrivo nel campo, parte dall'ultima ricerca inviata
+  const [searchShow, setSearchShow] = useState(searchParams.get('search') || "");
+
   const navigate = useNavigate();
 
   const selectedShow = shows.find((show) => show.id === selectedId);
-  const showFiltrati = shows.filter((show) => filtro === 'tutti' || show.kind === filtro);
-  const numFilm = shows.filter((show) => show.kind === 'film').length;
-  const numSerie = shows.filter((show) => show.kind === 'serie').length;
 
-  // collego con il backend (db.json)
+  // riparte quando cambia la ricerca nell'indirizzo o il filtro
   useEffect(() => {
-    fetch(env.backendUrl + '/watchlist')
-      .then(res => res.json())
-      .then(data => {
-        setShows(data);
-        setLoading(false);
-        })
+    document.title = "Watchbasic";
+    setSearchShow(searchParams.get('search') || "");
+    loadShows(searchParams.get('search') || "", filtro);
+  }, [searchParams, filtro])
 
-  }, [])
+  // carico dal server i titoli che corrispondono al testo (titolo o anno) e al filtro attivo
+  async function loadShows(text: string, filtro: Filtro) {
+    setLoading(true);
+    // kind --> il filtro per il server: con "tutti" resta vuoto e arrivano film e serie
+    const kind = filtro === 'tutti' ? '' : `kind:eq=${filtro}`;
+
+    // campo vuoto: prendo tutti i titoli del filtro attivo
+    if (!text) {
+      const res = await fetch(`${env.backendUrl}/watchlist?${kind}`);
+      const data = await res.json();
+      setShows(data);
+      setLoading(false);
+      return;
+    }
+
+    // titoli che contengono il testo
+    const resTitle = await fetch(`${env.backendUrl}/watchlist?title:contains=${text}&${kind}`);
+    const byTitle: Show[] = await resTitle.json();
+    // titoli di quell'anno
+    const resYear = await fetch(`${env.backendUrl}/watchlist?year:eq=${text}&${kind}`);
+    const byYear: Show[] = await resYear.json();
+    // unisco le due liste senza doppioni
+    const altri = byYear.filter(show => !byTitle.some(s => s.id === show.id));
+    setShows([...byTitle, ...altri]);
+    setLoading(false);
+  }
+
+  // premendo Invio metto la ricerca nell'indirizzo (o la tolgo se il campo è vuoto)
+  function searchShows(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSearchParams(searchShow.trim() ? { search: searchShow.trim() } : {});
+  }
 
   // "Visto": inverto seen del titolo cliccato e lo salvo sul backend
   async function toggleSeen(id: string) {
@@ -96,6 +128,12 @@ function HomePage() {
           </Link>
         </div>
 
+        {/* ricerca: si invia con Invio */}
+        <form onSubmit={searchShows} className="relative mb-6">
+          <Input className="pl-12" placeholder="Cerca per titolo o anno..." value={searchShow} onChange={(valore) => setSearchShow(valore)} />
+          <Search className="size-5 opacity-60 absolute left-4 top-1/2 -translate-y-1/2" />
+        </form>
+
         {/* 1. filtri */}
         <div className="flex gap-2 mb-6">
           <Button variant={filtro === 'tutti' ? 'primary' : 'secondary'} onClick={() => setFiltro('tutti')}>Tutti</Button>
@@ -114,8 +152,8 @@ function HomePage() {
               <ShowRow show={{ id: "", title: "", year: 0, kind: 'film' }} />
             </div>
           </AutoSkeleton>
-            : !showFiltrati.length ? <div><p>Non ci sono titoli!</p></div>
-              : showFiltrati.map(show =>
+            : !shows.length ? <div><p>Non ci sono titoli!</p></div>
+              : shows.map(show =>
                 <ShowRow
                   show={show}
                   key={show.id}
@@ -129,9 +167,9 @@ function HomePage() {
               )}
         </div>
 
-        {/* 3. conteggio */}
+        {/* 3. conteggio dei titoli trovati */}
         <p className="text-center mt-6 text-gray-500">
-          {shows.length} titoli: {numFilm} film e {numSerie} serie
+          {shows.length} titoli
         </p>
 
         {/* 4. stasera guardo */}
