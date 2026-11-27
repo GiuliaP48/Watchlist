@@ -12,10 +12,10 @@ type ShowProps = {
     show: Show;
     onClick?: () => void;
     active?: boolean;
-    onToggleSeen?: () => void; // la funzione che parte quando clicco la casella "Visto": me la passa App
+    onToggleSeen?: () => void; // la funzione che parte quando clicco la casella "Visto": me la passa la pagina
     onRate?: (voto: number) => void; // la funzione che parte quando clicco una stella: mi dice quale (da 1 a 5)
-    onEdit?: () => void; // la funzione che parte quando clicco "Modifica": me la passa App
-    onDelete?: () => Promise<void>; // la funzione che parte quando clicco il cestino: me la passa App
+    onEdit?: () => void; // la funzione che parte quando clicco "Modifica": apre la pagina del titolo
+    onDelete?: () => Promise<void>; // la funzione che parte quando clicco il cestino: me la passa la pagina
 }
 
 const ShowRow = ({ show, onClick, active, onToggleSeen, onRate, onEdit, onDelete }: ShowProps) => {
@@ -63,7 +63,7 @@ const ShowRow = ({ show, onClick, active, onToggleSeen, onRate, onEdit, onDelete
                     {show.kind === 'film' ? "Film" : "Serie"}
                 </span>
                 <div className="flex gap-1">
-                    {/* modifica: riempie il form con questo titolo */}
+                    {/* modifica: apre la pagina del titolo */}
                     <Button
                         variant="secondary"
                         onlyIcon

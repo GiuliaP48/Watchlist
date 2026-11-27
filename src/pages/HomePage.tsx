@@ -1,25 +1,29 @@
 import { useEffect, useState } from "react";
-import ShowRow from "./components/ShowRow";
-import Button from "./components/Button";
-import { type Show } from "./data/watchlist";
-
-import AddShowForm from "./components/AddShowForm";
-import { env } from "./utils/env";
+import ShowRow from "../components/ShowRow";
+import Button from "../components/Button";
+import { type Show } from "../data/watchlist";
+import { env } from "../utils/env";
+import { Link, useNavigate } from "react-router";
+import { Plus } from "lucide-react";
+import { AutoSkeleton } from "auto-skeleton-react";
 
 type Filtro = 'tutti' | 'film' | 'serie';
 
-function App() {
+function HomePage() {
 
   const [shows, setShows] = useState<Show[]>([]);
   const [selectedId, setSelectedId] = useState<string>();
   const [filtro, setFiltro] = useState<Filtro>('tutti');
-  const [editingId, setEditingId] = useState<string>(); // l'id del titolo che sto modificando (se non c'è, sto aggiungendo)
+
+  // loading --> true finché la lista non arriva dal backend
+  const [loading, setLoading] = useState(true);
+
+  const navigate = useNavigate();
 
   const selectedShow = shows.find((show) => show.id === selectedId);
   const showFiltrati = shows.filter((show) => filtro === 'tutti' || show.kind === filtro);
   const numFilm = shows.filter((show) => show.kind === 'film').length;
   const numSerie = shows.filter((show) => show.kind === 'serie').length;
-  const editingShow = shows.find((show) => show.id === editingId);
 
   // collego con il backend (db.json)
   useEffect(() => {
@@ -27,7 +31,8 @@ function App() {
       .then(res => res.json())
       .then(data => {
         setShows(data);
-      })
+        setLoading(false);
+        })
 
   }, [])
 
@@ -67,29 +72,6 @@ function App() {
     setShows(prev => prev.map(s => s.id === updatedShow.id ? updatedShow : s));
   }
 
-  // POST --> aggiungo un titolo nuovo sul backend
-  async function onAddShow(data: Omit<Show, 'id'>) {
-    const res = await fetch(env.backendUrl + '/watchlist', {
-      method: 'POST',
-      body: JSON.stringify(data),
-      headers: { 'Content-Type': 'application/json' },
-    })
-    const newShow = await res.json();
-    setShows(prev => [...prev, newShow])
-  }
-
-  // PUT --> salvo sul backend il titolo modificato
-  async function onUpdateShow(data: Omit<Show, 'id'>) {
-    const res = await fetch(`${env.backendUrl}/watchlist/${editingId}`, {
-      method: 'PUT',
-      body: JSON.stringify({ ...editingShow, ...data }),
-      headers: { 'Content-Type': 'application/json' },
-    });
-    const updatedShow = await res.json();
-    setShows(prev => prev.map(show => show.id === updatedShow.id ? updatedShow : show))
-    setEditingId(undefined);
-  }
-
   // DELETE --> elimino il titolo dal backend
   async function onDeleteShow(id: string) {
     await fetch(`${env.backendUrl}/watchlist/${id}`, {
@@ -100,8 +82,19 @@ function App() {
 
   return <>
     <section className="min-h-screen flex justify-center items-center p-6">
-      <div className="w-full max-w-lg">
-        <h1 className="font-bold text-4xl text-center mb-8">La mia watchlist</h1>
+      <div className="w-full max-w-xl">
+
+        {/* titolo e bottone per aggiungere un titolo nuovo */}
+        <div className="flex items-center justify-between gap-4 mb-8">
+          <h1 className="font-bold text-4xl">La mia watchlist</h1>
+
+          {/* Link --> mi porta alla pagina "Nuovo titolo" */}
+          <Link to={'/show/new'}>
+            <Button variant="primary">
+              <Plus /> Aggiungi film o serie
+            </Button>
+          </Link>
+        </div>
 
         {/* 1. filtri */}
         <div className="flex gap-2 mb-6">
@@ -110,20 +103,30 @@ function App() {
           <Button variant={filtro === 'serie' ? 'primary' : 'secondary'} onClick={() => setFiltro('serie')}>Serie</Button>
         </div>
 
-        {/* 2. lista */}
+        {/* 2. lista: mentre carica mostro lo scheletro, se è vuota un messaggio, altrimenti i titoli */}
         <div className="flex flex-col gap-3">
-          {showFiltrati.map(show =>
-            <ShowRow
-              show={show}
-              key={show.id}
-              onClick={() => setSelectedId(show.id === selectedId ? undefined : show.id)}
-              active={show.id === selectedId}
-              onToggleSeen={() => toggleSeen(show.id)}
-              onRate={(voto) => rate(show.id, voto)}
-              onEdit={() => setEditingId(show.id)}
-              onDelete={() => onDeleteShow(show.id)}
-            />
-          )}
+          {loading ? <AutoSkeleton loading>
+            {/* div con gap --> stacco le righe finte tra loro, come quelle vere */}
+            <div className="flex flex-col gap-3">
+              <ShowRow show={{ id: "", title: "", year: 0, kind: 'film' }} />
+              <ShowRow show={{ id: "", title: "", year: 0, kind: 'film' }} />
+              <ShowRow show={{ id: "", title: "", year: 0, kind: 'film' }} />
+              <ShowRow show={{ id: "", title: "", year: 0, kind: 'film' }} />
+            </div>
+          </AutoSkeleton>
+            : !showFiltrati.length ? <div><p>Non ci sono titoli!</p></div>
+              : showFiltrati.map(show =>
+                <ShowRow
+                  show={show}
+                  key={show.id}
+                  onClick={() => setSelectedId(show.id === selectedId ? undefined : show.id)}
+                  active={show.id === selectedId}
+                  onToggleSeen={() => toggleSeen(show.id)}
+                  onRate={(voto) => rate(show.id, voto)}
+                  onEdit={() => navigate(`/show/${show.id}`)}
+                  onDelete={() => onDeleteShow(show.id)}
+                />
+              )}
         </div>
 
         {/* 3. conteggio */}
@@ -133,18 +136,9 @@ function App() {
 
         {/* 4. stasera guardo */}
         {selectedShow && <p className="text-center mt-2 font-semibold">Stasera guardo: {selectedShow.title}</p>}
-
-        {/* 5. form per aggiungere o modificare: l'id dei titoli nuovi lo crea il backend */}
-        <AddShowForm
-          key={editingId}
-          editingShow={editingShow}
-          onCancel={() => setEditingId(undefined)}
-          existingTitles={shows.filter(s => s.id !== editingId).map(s => s.title)}
-          onSubmit={editingShow ? onUpdateShow : onAddShow}
-        />
       </div>
     </section>
   </>
 }
 
-export default App
+export default HomePage

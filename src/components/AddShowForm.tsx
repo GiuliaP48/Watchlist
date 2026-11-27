@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Button from "./Button";
 import type { Show } from "../data/watchlist";
 import Input from "./Input";
@@ -6,12 +6,12 @@ import { MorphIcon } from "morphicons/react";
 import { cn } from "../utils/cn";
 import { Loader2, Plus, Save } from "lucide";
 
-// il form non conosce la lista: restituisce ad App il titolo (nuovo o modificato) SENZA id
+// il form non conosce la lista: restituisce alla pagina il titolo (nuovo o modificato) SENZA id
 type AddShowFormProps = {
     onSubmit?: (data: Omit<Show, 'id'>) => Promise<void>;
     existingTitles: string[]; // i titoli già nella lista, solo per controllare i doppioni
     editingShow?: Show; // il titolo che sto modificando: se c'è, il form parte già riempito e il bottone dice "Salva"
-    onCancel?: () => void; // la funzione che parte quando clicco "Annulla": me la passa App
+    onCancel?: () => void; // la funzione che parte quando clicco "Annulla": me la passa la pagina
 }
 
 // i valori del form: uno Show senza id
@@ -38,6 +38,16 @@ const AddShowForm = ({ onSubmit, existingTitles, editingShow, onCancel }: AddSho
         // se sto modificando parto con i valori di quel titolo, altrimenti con il form vuoto
         values: editingShow ? { title: editingShow.title, year: editingShow.year, kind: editingShow.kind } : defaultState.values,
     });
+
+    // quando arriva (o cambia) il titolo da modificare, riempio il form con i suoi valori
+    useEffect(() => {
+        // se sto aggiungendo non c'è niente da riempire
+        if (!editingShow) return;
+        setFormState({
+            ...defaultState,
+            values: { title: editingShow.title, year: editingShow.year, kind: editingShow.kind },
+        });
+    }, [editingShow])
 
     // controlla i valori e restituisce gli errori di ogni campo
     // la uso sia all'invio sia mentre si scrive
@@ -99,7 +109,7 @@ const AddShowForm = ({ onSubmit, existingTitles, editingShow, onCancel }: AddSho
 
         // inizio a salvare: la rotellina gira
         setFormState(prev => ({ ...prev, isSubmitting: true }));
-        // passo i dati ad App e aspetto che il backend risponda
+        // passo i dati alla pagina e aspetto che il backend risponda
         await onSubmit?.({ ...formState.values, title: formState.values.title.trim() });
         // reset del form
         setFormState(defaultState);
@@ -110,7 +120,10 @@ const AddShowForm = ({ onSubmit, existingTitles, editingShow, onCancel }: AddSho
 
     return (
         <form onSubmit={addShow} className="flex flex-col gap-3">
-            <h2 className="font-bold text-2xl mt-10 mb-1">{editingShow ? 'Modifica un titolo' : 'Aggiungi un titolo'}</h2>
+            {/* se modifico guardo kind per scrivere film o serie, altrimenti aggiungo */}
+            <h2 className="font-bold text-2xl mt-7 mb-1">
+                {editingShow ? (editingShow.kind === 'film' ? "Modifica film" : "Modifica serie") : "Aggiungi un titolo"}
+            </h2>
             <Input
                 placeholder="Titolo"
                 value={formState.values.title}
